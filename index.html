@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Victim Computer — Windows Mock Desktop</title>
+  <style>
+    /* Simple Windows-like desktop layout (single-file) */
+    :root{--bg:#0f1724;--panel:#f3f4f6;--accent:#1e90ff;--muted:#374151}
+    *{box-sizing:border-box;font-family:Segoe UI,Roboto,Arial}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#061021);color:#111}
+    .taskbar{position:fixed;left:0;right:0;bottom:0;height:48px;background:#111827;color:#fff;display:flex;align-items:center;padding:6px 10px;gap:8px}
+    .start{background:transparent;border-radius:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.06);cursor:pointer}
+    .desktop{padding:18px;display:flex;gap:18px}
+    .sidebar{width:320px;background:rgba(255,255,255,.03);border-radius:8px;padding:12px;color:#e6eef6}
+    .main{flex:1;background:rgba(255,255,255,.02);border-radius:8px;padding:12px;color:#e6eef6}
+    .metadata{width:360px;background:rgba(255,255,255,.02);border-radius:8px;padding:12px;color:#e6eef6}
+    .folder{background:rgba(255,255,255,.03);padding:10px;border-radius:6px;margin-bottom:8px;cursor:pointer}
+    .file{background:rgba(255,255,255,.015);padding:8px;border-radius:6px;margin:6px 0;display:flex;justify-content:space-between;align-items:center}
+    .viewer{background:#fff;color:#111;border-radius:6px;padding:12px;height:60vh;overflow:auto}
+    .small{font-size:13px;color:#cbd5e1}
+    pre{white-space:pre-wrap}
+    .btn{background:var(--accent);color:#fff;padding:6px 10px;border-radius:6px;border:none;cursor:pointer}
+    .tag{font-size:12px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.06)}
+    .search{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,.04);background:transparent;color:inherit}
+    a.link{color:var(--accent);text-decoration:none}
+  </style>
+  <script>
+    /* Flexible File Loader: Edit only the fileList array below */
+    const fileList = {
+      "Documents": [],
+      "Photos": [],
+      "Messages / Texts": [],
+      "Emails": [],
+      "Work Files": [],
+      "Browser History": [],
+      "Downloads": [],
+      "Banking": [],
+      "Audio": [],
+      "Voicemails": []
+    };
+
+    function renderFiles() {
+      const container = document.getElementById('file-sections');
+      container.innerHTML = '';
+
+      Object.entries(fileList).forEach(([section, files]) => {
+        const div = document.createElement('div');
+        div.className = 'file-section';
+
+        div.innerHTML = `<h2>${section}</h2>`;
+
+        const ul = document.createElement('ul');
+
+        if (files.length === 0) {
+          ul.innerHTML = '<li class="empty">No files added yet</li>';
+        } else {
+          files.forEach(file => {
+            const li = document.createElement('li');
+            li.innerHTML = `<a href="${file.url}" target="_blank">${file.name}</a>`;
+            ul.appendChild(li);
+          });
+        }
+
+        div.appendChild(ul);
+        container.appendChild(div);
+      });
+    }
+
+    window.onload = renderFiles;
+  </script>
+</head>
+<body>
+  <div id="file-sections"></div>
+  <div class="desktop">
+    <div class="sidebar">
+      <h3>Windows Mock Desktop</h3>
+      <div class="small">Left: Folders • Center: File viewer • Right: Metadata</div>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,.03);margin:10px 0">
+      <input id="search" class="search" placeholder="Search files, notes, tags...">
+      <div style="height:10px"></div>
+      <div id="folders"></div>
+    </div>
+
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 id="viewerTitle">Welcome — No file selected</h2>
+          <div class="small">Click a folder, then click a file to preview. Use the search box to filter.</div>
+        </div>
+        <div>
+          <button id="downloadBtn" class="btn" style="display:none">Download</button>
+        </div>
+      </div>
+      <div class="viewer" id="viewer"><div class="small">Preview pane</div></div>
+    </div>
+
+    <div class="metadata">
+      <h4>File Metadata & Timeline</h4>
+      <div id="metaPane" class="small">Select a file to see metadata.</div>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,.03);margin:10px 0">
+      <h4>Emails</h4>
+      <div id="emails" class="small"></div>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,.03);margin:10px 0">
+      <h4>Browser History</h4>
+      <div id="history" class="small"></div>
+    </div>
+  </div>
+
+  <div class="taskbar">
+    <div class="start">Start</div>
+    <div class="small">Mock PC — Windows style • Share this page via GitHub Pages</div>
+  </div>
+
+<script>
+// -------------------------------
+// Windows-style victim computer data and UI
+// Edit the `filesByFolder` object to add or change files.
+// Each file object: id,title,filename,type,content,mime,created,modified,notes,tags,attachments(optional path)
+// If content is a path (e.g., 'documents/case_notes.pdf'), put that file next to index.html when hosting.
+// -------------------------------
+
+const filesByFolder = {
+  'Documents': [
+    {id:'d1', title:'resume.docx', filename:'documents/resume.docx', type:'document', content:'This is a mock resume for Vanessa Cole.
+Skills: Lab technician, evidence handling.', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', created:'2025-06-12T09:12:00-05:00', modified:'2025-06-12T10:00:00-05:00', notes:'Work resume found in Documents', tags:['resume','work']},
+    {id:'d2', title:'journal_entry.txt', filename:'documents/journal_entry.txt', type:'text', content:'July 15, 2025
+I think someone has been following my car. Left a note on windshield today.', mime:'text/plain', created:'2025-07-15T21:14:00-05:00', modified:'2025-07-15T21:14:00-05:00', notes:'Personal journal found in user folder', tags:['journal','personal']},
+    {id:'d3', title:'to_do_list.docx', filename:'documents/to_do_list.docx', type:'document', content:'- Buy groceries
+- Call Dr. Shepard
+- Check security camera footage', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', created:'2025-07-17T08:00:00-05:00', modified:'2025-07-17T08:05:00-05:00', notes:'Simple reminders', tags:['todo','reminder']}
+  ],
+  'Photos': [
+    {id:'p1', title:'store_receipt.jpg', filename:'photos/store_receipt.jpg', type:'image', content:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><rect width="100%" height="100%" fill="white"/><text x="20" y="35" font-size="20" fill="black">Mock Grocery Receipt</text><text x="20" y="65">Store: MockMart</text><text x="20" y="95">Date: 2025-07-18</text><text x="20" y="125">Items: Potato, Bread, Milk</text></svg>', mime:'image/jpeg', created:'2025-07-18T09:02:00-05:00', modified:'2025-07-18T09:02:00-05:00', notes:'Receipt from shopping trip', tags:['receipt','photo']},
+    {id:'p2', title:'parking_lot.png', filename:'photos/parking_lot.png', type:'image', content:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="20" y="40" font-size="20">Parking Lot Photo Placeholder</text><text x="20" y="80" font-size="14">Timestamp: 2025-07-18 08:20</text></svg>', mime:'image/png', created:'2025-07-18T08:20:00-05:00', modified:'2025-07-18T08:20:00-05:00', notes:'Taken from security camera near entrance', tags:['photo','security']}
+  ],
+  'Emails': [
+    {id:'e1', title:'email_from_dr_shepard.eml', filename:'emails/email_from_dr_shepard.eml', type:'email', content:`From: dr.shepard@example.com
+To: vanessa.cole@example.com
+Date: Fri, 18 Jul 2025 08:30:00 -0500
+Subject: Re: Follow up
+
+Vanessa,
+Please bring the case notes to the meeting.
+Regards,
+Dr. Shepard`, mime:'message/rfc822', created:'2025-07-18T08:30:00-05:00', modified:'2025-07-18T08:30:00-05:00', notes:'Work-related email', tags:['email','work']},
+    {id:'e2', title:'threat_email.eml', filename:'emails/threat_email.eml', type:'email', content:`From: anonymous@mailer.example
+To: vanessa.cole@example.com
+Date: Thu, 17 Jul 2025 22:11:00 -0500
+Subject: Stop digging
+
+You need to leave that case alone before someone gets hurt.`, mime:'message/rfc822', created:'2025-07-17T22:11:00-05:00', modified:'2025-07-17T22:11:00-05:00', notes:'Anonymous threat email', tags:['email','threat']}
+  ],
+  'Messages': [
+    {id:'m1', title:'sms_thread_1.txt', filename:'messages/sms_thread_1.txt', type:'text', content:'Alex: Are you coming tonight?
+Vanessa: Yes, I will be there at 7.
+Alex: Don\'t go near the loading bay.', mime:'text/plain', created:'2025-07-17T18:45:00-05:00', modified:'2025-07-17T18:45:00-05:00', notes:'SMS export from phone', tags:['sms','chat']}
+  ],
+  'Browser_History': [
+    {id:'h1', title:'browser_history.json', filename:'browser_history.json', type:'history', content:JSON.stringify([
+      {time:'2025-07-18T08:05:12-05:00', url:'https://www.mockmart.com/potatoes'},
+      {time:'2025-07-18T08:12:03-05:00', url:'https://maps.example.com/MockMart-Store'},
+      {time:'2025-07-17T22:10:11-05:00', url:'https://exampleforum.com/anonymous-post'}
+    ],null,2), mime:'application/json', created:'2025-07-18T08:05:00-05:00', modified:'2025-07-18T08:12:00-05:00', notes:'Recent browsing before shopping', tags:['history']}
+  ],
+  'Downloads': [
+    {id:'dl1', title:'bank_statement.pdf', filename:'downloads/bank_statement.pdf', type:'document', content:'documents/sample_bank_statement.pdf', mime:'application/pdf', created:'2025-06-30T09:00:00-05:00', modified:'2025-06-30T09:00:00-05:00', notes:'Monthly bank statement (redacted)', tags:['bank','statement']}
+  ],
+  'Hidden': [
+    {id:'hd1', title:'encrypted_note.enc', filename:'hidden/encrypted_note.enc', type:'binary', content:'(encrypted data)', mime:'application/octet-stream', created:'2025-07-17T23:59:00-05:00', modified:'2025-07-17T23:59:00-05:00', notes:'Encrypted; password required', tags:['hidden','encrypted']}
+  ],
+  'Deleted_Items': [
+    {id:'del1', title:'deleted_photo.jpg', filename:'recycle_bin/deleted_photo.jpg', type:'image', content:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="100%" height="100%" fill="#ffe6e6"/><text x="20" y="40" font-size="16">Deleted Photo Placeholder</text></svg>', mime:'image/jpeg', created:'2025-07-16T20:00:00-05:00', modified:'2025-07-16T20:00:00-05:00', notes:'Recovered from Recycle Bin', tags:['deleted','photo']}
+  ]
+};
+
+// default scenario metadata (victim, suspects, grade)
+const scenario = {
+  victim:{name:'Vanessa Cole', age:28, occupation:'Evidence Technician'},
+  suspects:['Alex Reed','Morgan Hayes','Dr. Shepard'],
+  grade:12, rigor:'Rigorous', avoid:['extreme violence','sexual content','real company names']
+};
+
+// UI functions
+const foldersEl = document.getElementById('folders');
+const viewer = document.getElementById('viewer');
+const metaPane = document.getElementById('metaPane');
+const emailsEl = document.getElementById('emails');
+const historyEl = document.getElementById('history');
+const downloadBtn = document.getElementById('downloadBtn');
+const viewerTitle = document.getElementById('viewerTitle');
+let currentFile = null;
+
+function renderFolders(filter=''){
+  foldersEl.innerHTML='';
+  const q = filter.trim().toLowerCase();
+  for(const folder in filesByFolder){
+    const folderDiv = document.createElement('div');folderDiv.className='folder';
+    const files = filesByFolder[folder].filter(f=>{
+      if(!q) return true;
+      return (f.title + ' ' + (f.notes||'') + ' ' + (f.tags||[]).join(' ')).toLowerCase().includes(q);
+    });
+    folderDiv.innerHTML = `<strong>${folder}</strong> <div class="small">${files.length} files</div>`;
+    const list = document.createElement('div');list.style.marginTop='8px';
+    files.forEach(f=>{
+      const fileEl = document.createElement('div');fileEl.className='file';fileEl.innerHTML=`<div><strong>${f.title}</strong><div class="small">${f.filename}</div></div><div class="tag">${f.type}</div>`;
+      fileEl.addEventListener('click',()=>selectFile(f));
+      list.appendChild(fileEl);
+    });
+    folderDiv.appendChild(list);
+    foldersEl.appendChild(folderDiv);
+  }
+}
+
+function selectFile(f){
+  currentFile = f; viewerTitle.textContent = f.title; viewer.innerHTML=''; metaPane.innerHTML=''; downloadBtn.style.display='inline-block';
+  // render viewer
+  if(f.type==='image'){
+    const img = document.createElement('img'); img.style.maxWidth='100%'; img.src = f.content.startsWith('data:')? f.content : f.filename; viewer.appendChild(img);
+  } else if(f.type==='text' || f.type==='document' || f.type==='history'){
+    const pre = document.createElement('pre'); pre.textContent = f.content; viewer.appendChild(pre);
+  } else if(f.type==='email'){
+    const pre = document.createElement('pre'); pre.textContent = f.content; viewer.appendChild(pre);
+  } else {
+    const pre = document.createElement('pre'); pre.textContent = f.content; viewer.appendChild(pre);
+  }
+
+  // metadata
+  const md = document.createElement('div'); md.innerHTML = `<strong>${f.title}</strong><div class="small">${f.filename} • ${f.mime||''}</div><div class="small">Created: ${new Date(f.created).toLocaleString()}</div><div class="small">Modified: ${new Date(f.modified).toLocaleString()}</div><div class="small">Notes: ${f.notes||'—'}</div><div class="small">Tags: ${(f.tags||[]).join(', ')}</div>`;
+  metaPane.appendChild(md);
+
+  // if email, show in email pane
+  if(f.type==='email'){
+    emailsEl.innerHTML = `<div><strong>${f.title}</strong><div class="small">${new Date(f.created).toLocaleString()}</div><pre style="white-space:pre-wrap">${f.content}</pre></div>`;
+  }
+
+  // if history file
+  if(f.type==='history'){
+    try{const arr = JSON.parse(f.content); historyEl.innerHTML=''; arr.forEach(h=>{const d=document.createElement('div');d.textContent = `${new Date(h.time).toLocaleString()} — ${h.url}`; historyEl.appendChild(d)});
+    }catch(e){historyEl.textContent = f.content}
+  }
+}
+
+// download handling
+downloadBtn.addEventListener('click',()=>{
+  if(!currentFile){alert('Select a file first.');return}
+  const f = currentFile;
+  if(f.content && f.content.startsWith('data:')){window.open(f.content,'_blank');return}
+  // otherwise attempt to download path or content
+  if(f.filename && (f.filename.includes('/') || f.filename.includes('.'))){
+    // assume relative path
+    window.open(f.filename,'_blank');
+  } else {
+    const blob = new Blob([f.content],{type:f.mime||'application/octet-stream'});
+    const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=f.title; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+});
+
+// search
+const searchInput = document.getElementById('search'); searchInput.addEventListener('input',e=>renderFolders(e.target.value));
+
+// initial render
+renderFolders();
+
+// Expose helper: export ZIP-ready structure as JSON (teacher use)
+function exportStructure(){
+  return {filesByFolder,scenario};
+}
+window.exportStructure = exportStructure;
+
+</script>
+  <!-- Admin Panel (hidden by default) -->
+  <div id="admin-panel" style="display:none; position:fixed; bottom:20px; right:20px; background:#ffffffee; padding:20px; border-radius:12px; width:350px; box-shadow:0 0 10px rgba(0,0,0,0.2);">
+    <h3 style="font-weight:bold; margin-top:0;">Admin File Manager</h3>
+    <label>Section:</label>
+    <select id="admin-section" style="width:100%; margin-bottom:10px; padding:5px;"></select>
+
+    <label>File Name:</label>
+    <input id="admin-name" type="text" style="width:100%; margin-bottom:10px; padding:5px;" placeholder="e.g., Victim Resume">
+
+    <label>File URL:</label>
+    <input id="admin-url" type="text" style="width:100%; margin-bottom:10px; padding:5px;" placeholder="Paste share link here">
+
+    <button onclick="addFile()" style="width:100%; padding:8px; border-radius:8px; background:#0078ff; color:white; font-weight:bold;">Add File</button>
+  </div>
+
+  <!-- Admin toggle: Ctrl + Alt + A -->
+  <script>
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'a') {
+        const panel = document.getElementById('admin-panel');
+        panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
+        loadAdminSections();
+      }
+    });
+
+    function loadAdminSections() {
+      const select = document.getElementById('admin-section');
+      select.innerHTML = '';
+      Object.keys(fileList).forEach(section => {
+        const opt = document.createElement('option');
+        opt.value = section;
+        opt.textContent = section;
+        select.appendChild(opt);
+      });
+    }
+
+    function addFile() {
+      const section = document.getElementById('admin-section').value;
+      const name = document.getElementById('admin-name').value;
+      const url = document.getElementById('admin-url').value;
+
+      if (!name || !url) {
+        alert('Please enter both a name and a URL.');
+        return;
+      }
+
+      fileList[section].push({ name, url });
+      renderFiles();
+
+      document.getElementById('admin-name').value = '';
+      document.getElementById('admin-url').value = '';
+    }
+  </script>
+</body>
+</html>
